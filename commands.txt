@@ -1,0 +1,7 @@
+to activate virtual enviroment inn command prompt
+.venv\Script\activate.bat
+
+to launch the website 
+
+cd C:/Users/ramun/Downloads/DENO
+start.bat
