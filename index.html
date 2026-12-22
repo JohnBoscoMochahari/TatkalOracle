@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tatkal Oracle</title>
+<style>
+:root{
+  --bg:#eef3fa; --card:#ffffff; --field:#ffffff; --ink:#0f1e33; --mut:#4b5f78;
+  --line:#c5d3e6; --blue:#1b56a8; --gold:#f2b705; --on:#ffffff; --glow:#1b56a833;
+}
+[data-theme=dark]{
+  --bg:#060d18; --card:#0f1d33; --field:#0a1628; --ink:#eef5ff; --mut:#9db0ca;
+  --line:#223a58; --blue:#7cb6ff; --gold:#ffd24a; --on:#04101c; --glow:#7cb6ff40;
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font:16px/1.5 "Inter",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);min-height:100vh;
+  transition:background .4s,color .4s;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:-1;
+  background:radial-gradient(circle at 20% 30%,var(--glow),transparent 35%),
+             radial-gradient(circle at 80% 70%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 35%);
+  animation:drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift{to{transform:translate(7%,-6%) scale(1.1)}}
+[hidden]{display:none!important}
+
+/* ================= HEADER ================= */
+header{
+  position:relative;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:18px 22px;
+  background:linear-gradient(110deg,#091f46,#1b56a8,#091f46);
+  background-size:200%;color:#fff;animation:sky 9s ease infinite alternate;overflow:hidden;
+}
+[data-theme=dark] header{
+  background:linear-gradient(110deg,#030b18,#0d274f,#030b18);
+  border-bottom:1px solid var(--line);
+}
+@keyframes sky{to{background-position:100%}}
+header b{font-size:1.45rem;margin-right:auto;letter-spacing:.2px;z-index:2}
+header .hdr-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2}
+header button.alt{color:#fff;border-color:#ffffff80}
+
+/* Unified Language - <Name> selector */
+.lang-wrap{
+  position:relative;display:inline-flex;align-items:center;gap:6px;
+  padding:8px 12px;border-radius:10px;border:1px solid #ffffff66;
+  background:#ffffff1a;color:#fff;font-size:.88rem;font-weight:600;
+  cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;
+  overflow:hidden;
+}
+.lang-wrap:hover{background:#ffffff2b;transform:translateY(-1px)}
+.lang-wrap::after{content:"▾";font-size:.78rem;opacity:.9;margin-left:2px}
+.lang-wrap select{
+  position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;cursor:pointer;margin:0;padding:0;border:0;
+  font:inherit;color:#000;background:#fff;
+}
+.lang-wrap.lang-set{
+  background:var(--field);color:var(--ink);border-color:var(--line);
+  margin-top:6px;padding:11px 14px;width:100%;justify-content:space-between;
+}
+.lang-wrap.lang-set:hover{border-color:var(--blue);box-shadow:0 0 0 4px var(--glow)}
+.lang-pop{animation:langPop .28s cubic-bezier(.22,1.3,.36,1)}
+@keyframes langPop{
+  0%{transform:scale(.95)}
+  55%{transform:scale(1.03);box-shadow:0 0 0 4px var(--glow)}
+  100%{transform:scale(1)}
+}
+
+/* ================= MAIN & SUBTLE BOUNCE ANIMATION ================= */
+main{max-width:820px;margin:auto;padding:24px 16px}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:0 14px 34px var(--glow);
+}
+.pop-reveal{
+  opacity:1;
+  transform:scale(1) translateY(0);
+  transition:transform .28s cubic-bezier(.22,1.3,.36,1);
+}
+.pop-reveal.is-popped{
+  animation:subtleIn .28s cubic-bezier(.22,1.3,.36,1);
+}
+@keyframes subtleIn{
+  0%{transform:translateY(8px) scale(.985)}
+  60%{transform:translateY(-2px) scale(1.005)}
+  100%{transform:translateY(0) scale(1)}
+}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0}
+.grid label{
+  display:block;font-size:.85rem;color:var(--mut);
+  opacity:1;transform:translateY(0);
+  transition:transform .2s cubic-bezier(.22,1.3,.36,1);
+}
+.grid label.field-popped{
+  animation:subtleFieldIn .22s cubic-bezier(.22,1.3,.36,1);
+}
+@keyframes subtleFieldIn{
+  0%{transform:translateY(6px) scale(.98)}
+  60%{transform:translateY(-1.5px) scale(1.01)}
+  100%{transform:translateY(0) scale(1)}
+}
+.grid label:hover{transform:translateY(-1px)}
+
+label{display:block;font-size:.85rem;color:var(--mut)}
+input,select{
+  width:100%;padding:11px;margin-top:4px;font:inherit;color:var(--ink);
+  background:var(--field);border:1px solid var(--line);border-radius:10px;
+  transition:border-color .2s,box-shadow .2s;
+}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--glow);outline:none}
+
+/* Subtle press effect on click/select */
+.bounce-click{animation:bounceClick .2s cubic-bezier(.22,1.4,.36,1)!important}
+@keyframes bounceClick{
+  0%{transform:scale(1)}
+  40%{transform:scale(.96)}
+  75%{transform:scale(1.02)}
+  100%{transform:scale(1)}
+}
+
+/* Clean loading spinner */
+.loader-box{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:20px;margin:14px 0;border-radius:16px;
+  background:var(--card);border:1px solid var(--line);
+  color:var(--mut);font-weight:600;box-shadow:0 10px 26px var(--glow);
+}
+.spinner{
+  width:28px;height:28px;border-radius:50%;
+  border:3px solid var(--line);border-top-color:var(--blue);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+button{
+  position:relative;overflow:hidden;font:inherit;font-weight:600;padding:11px 20px;
+  border:1px solid var(--blue);border-radius:10px;background:var(--blue);color:var(--on);
+  cursor:pointer;transition:transform .3s,box-shadow .3s;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 8px 18px var(--glow)}
+button:active{transform:scale(.96)}
+button.alt{background:transparent;color:var(--blue)}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.err{color:#e04848;margin-top:10px;min-height:1.2em}
+#login{
+  max-width:420px;margin:4vh auto;position:relative;overflow:hidden;
+  animation:loginEntrance .55s cubic-bezier(.22,1.2,.36,1) both;
+}
+#login::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,var(--blue),var(--gold),var(--blue));
+  background-size:200% 100%;animation:loginBar 3s linear infinite;
+}
+#login .login-badge{
+  width:56px;height:56px;margin:0 auto 12px;border-radius:16px;
+  display:grid;place-items:center;font-size:1.75rem;
+  background:linear-gradient(135deg,var(--blue),#091f46);color:#fff;
+  box-shadow:0 10px 22px var(--glow);
+  animation:badgeFloat 2.6s ease-in-out infinite alternate;
+}
+#login h2{text-align:center;margin-bottom:6px}
+#login label{margin:14px 0;animation:loginField .45s ease-out both}
+#login label:nth-of-type(1){animation-delay:.08s}
+#login label:nth-of-type(2){animation-delay:.14s}
+#login label:nth-of-type(3){animation-delay:.20s}
+#login button{width:100%;margin-top:8px;animation:loginField .45s ease-out .24s both}
+#login.login-shake{animation:loginShake .38s ease}
+@keyframes loginEntrance{
+  0%{opacity:0;transform:translateY(26px) scale(.95)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes loginBar{
+  0%{background-position:0% 0}
+  100%{background-position:200% 0}
+}
+@keyframes badgeFloat{
+  from{transform:translateY(0) rotate(-3deg)}
+  to{transform:translateY(-6px) rotate(3deg)}
+}
+@keyframes loginField{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes loginShake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-8px)}
+  40%,80%{transform:translateX(8px)}
+}
+
+#result{text-align:center}
+#ring{
+  --p:0;--c:#1f9d61;width:200px;height:200px;margin:14px auto;border-radius:50%;
+  display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);
+}
+#ring>div{width:164px;height:164px;border-radius:50%;background:var(--field);display:grid;place-items:center}
+.big{font-size:2.3rem;font-weight:800}
+.advice{border:2px solid var(--gold);border-radius:12px;padding:14px;margin-top:14px;animation:nudge .7s ease 1.1s 2}
+@keyframes nudge{50%{transform:translateX(8px)}}
+#details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px;text-align:left}
+#details div{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;animation:cardPop .42s cubic-bezier(.22,1.3,.36,1) backwards}
+@keyframes cardPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+dt{font-size:.8rem;color:var(--mut)}dd{font-weight:700}
+.opts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.opts a{flex:1;min-width:140px;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--field)}
+.opts i{display:block;font-size:2rem;font-style:normal;animation:float 1.8s ease-in-out infinite alternate}
+@keyframes float{to{transform:translateY(-7px)}}
+#dist{background:var(--field);border:1px dashed var(--blue);border-radius:12px;padding:12px;margin-bottom:16px}
+#dist span,#dist small{display:block;color:var(--mut)}#km{font-size:1.6rem}
+.dist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.swap-btn{padding:6px 12px;font-size:.82rem;border-radius:8px}
+.disclaimer{display:block;margin-top:10px;font-size:.8rem;color:var(--mut);line-height:1.4}
+.pop{animation:popPulse .38s cubic-bezier(.22,1.32,.36,1)!important}
+@keyframes popPulse{0%{transform:scale(.95)}55%{transform:scale(1.03);box-shadow:0 0 0 6px var(--glow)}100%{transform:scale(1)}}
+.hist-list{display:grid;gap:10px;margin-top:12px}
+.hist-item{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.hist-item small{display:block;color:var(--mut)}
+.hist-pct{font-weight:800;font-size:1.05rem}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <b data-i18n="brand">🚆 Tatkal Oracle</b>
+  <div class="hdr-controls">
+    <div class="lang-wrap" id="langTopWrap">
+      <span id="langTopLabel">Language - English</span>
+      <select id="langTop" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="as">অসমীয়া</option>
+        <option value="brx">बड़ो</option>
+        <option value="bn">বাংলা</option>
+        <option value="mr">मराठी</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+    </div>
+    <span id="nav">
+      <button class="alt" id="goHome" data-i18n="predict">Predict</button>
+      <button class="alt" id="goSet" data-i18n="settings">Settings</button>
+    </span>
+    <button class="alt" id="goLogin" data-i18n="signin">Sign in</button>
+  </div>
+</header>
+
+<main>
+  <!-- Login / Sign Up -->
+  <form class="card pop-reveal" id="login">
+    <div class="login-badge" aria-hidden="true">🚆</div>
+    <h2 id="authTitle" data-i18n="signin">Sign in</h2>
+    <label id="nameRow" hidden><span data-i18n="fullname">Full name</span><input id="name" autocomplete="name"></label>
+    <label><span data-i18n="contact">Email or mobile number</span>
+      <input id="contact" required autocomplete="username" placeholder="you@example.com or 9876543210"></label>
+    <label><span data-i18n="password">Password</span>
+      <input id="pass" type="password" required minlength="6" autocomplete="current-password"></label>
+    <button id="authBtn" data-i18n="signin">Sign in</button>
+    <button type="button" class="alt" id="swap" data-i18n="newacct">New here? Create account</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+
+  <!-- Home / Prediction -->
+  <section id="home" hidden>
+    <div class="card pop-reveal" id="apiHomeCard" hidden>
+      <label><span data-i18n="apiaddr">Your API address</span><input id="apiHome" type="url"></label>
+      <label style="margin-top:12px"><span data-i18n="apikey">API key, if your API needs one</span>
+        <input id="key" type="password" autocomplete="new-password" placeholder="Bearer token"></label>
+    </div>
+
+    <form class="card pop-reveal" id="ticket">
+      <h2 data-i18n="checktitle">Check your waitlisted ticket</h2>
+      <div class="grid" id="fields"></div>
+      <div id="dist" class="pop-reveal">
+        <div class="dist-top">
+          <span data-i18n="distance">Distance</span>
+          <button type="button" class="alt swap-btn" id="swapRoute" title="Swap stations">⇄ Swap route</button>
+        </div>
+        <b id="km"></b>
+        <small id="source"></small>
+      </div>
+      <button id="go" data-i18n="getpred">Get prediction</button>
+      <small class="disclaimer" data-i18n="disclaimer">AI estimate based on historical waitlist patterns. Always verify final chart status on official IRCTC channels.</small>
+      <p class="err" id="apiErr" role="alert"></p>
+    </form>
+
+    <div class="loader-box" id="loading" hidden role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span id="loadText" data-i18n="loading">Contacting your AI/ML API...</span>
+    </div>
+
+    <div class="card pop-reveal" id="result" hidden aria-live="polite">
+      <p id="rTrain"></p>
+      <div id="ring"><div class="big" id="rPct"></div></div>
+      <h3 id="rVerdict"></h3>
+      <small class="disclaimer" id="rTime"></small>
+      <dl id="details"></dl>
+      <div class="advice" id="advice" hidden>
+        <b data-i18n="lowadvice">The confirmation probability is below 50%. We recommend considering alternative travel options such as a flight or bus.</b>
+        <div class="opts">
+          <a href="https://aerofare.mostafizur-rahman.online" target="_blank">
+            <i>✈️</i><span data-i18n="flights">Search flights</span></a>
+          <a href="https://www.redbus.in" target="_blank" rel="noopener">
+            <i>🚌</i><span data-i18n="buses">Search buses</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" hidden>
+    <div class="card pop-reveal" id="profileCard" hidden><h2 data-i18n="profile">Profile</h2><p id="pName"></p><p id="pContact"></p><p id="pSince"></p></div>
+    <div class="card pop-reveal"><h2 data-i18n="appearance">Appearance</h2>
+      <p style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="alt" id="light" data-i18n="light">Light mode</button>
+        <button class="alt" id="dark" data-i18n="dark">Dark mode</button>
+      </p></div>
+    <div class="card pop-reveal"><h2 data-i18n="language">Language</h2>
+      <div class="lang-wrap lang-set" id="langSetWrap">
+        <span id="langSetLabel">Language - English</span>
+        <select id="langSet" aria-label="Choose language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="as">অসমীয়া</option>
+          <option value="brx">बड़ो</option>
+          <option value="bn">বাংলা</option>
+          <option value="mr">मराठी</option>
+          <option value="ta">தமிழ்</option>
+        </select>
+      </div>
+    </div>
+    <div class="card pop-reveal" id="apiSetCard" hidden><h2 data-i18n="apiconn">API connection</h2>
+      <label><span data-i18n="endpoint">Prediction endpoint</span><input id="api" type="url"></label>
+      <p style="margin-top:12px"><button id="saveApi" data-i18n="saveep">Save endpoint</button>
+         <span id="saved" role="status" style="margin-left:10px"></span></p></div>
+    <div class="card pop-reveal" id="historyCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 data-i18n="history">Search history</h2>
+        <button class="alt" id="clearHist" type="button" data-i18n="clear_hist">Clear</button>
+      </div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+    <button class="alt" id="logout" data-i18n="signout" hidden>Sign out</button>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let user=store.get('to_user'),
+    api=store.get('to_api')||'http://127.0.0.1:8000/predict',
+    lang=store.get('to_lang')||'en';
+
+/* ============ i18n ============ */
+const I18N={
+ en:{brand:"🚆 Tatkal Oracle",predict:"Predict",settings:"Settings",signin:"Sign in",fullname:"Full name",
+  contact:"Email or mobile number",password:"Password",newacct:"New here? Create account",
+  apiaddr:"Your API address",apikey:"API key, if your API needs one",checktitle:"Check your waitlisted ticket",
+  distance:"Distance",est_time:"Est. time",getpred:"Get prediction",lowadvice:"The confirmation probability is below 50%. We recommend considering alternative travel options such as a flight or bus.",
+  disclaimer:"AI estimate based on historical waitlist patterns. Always verify final chart status on official IRCTC channels.",
+  flights:"Search flights",buses:"Search buses",profile:"Profile",appearance:"Appearance",light:"Light mode",
+  dark:"Dark mode",language:"Language",apiconn:"API connection",endpoint:"Prediction endpoint",
+  saveep:"Save endpoint",signout:"Sign out",createacct:"Create account",history:"Search history",clear_hist:"Clear",
+  loading:"Contacting your AI/ML API...",saved:"Endpoint saved",
+  ph_contact:"you@example.com or 9876543210",ph_key:"Bearer token",
+  p_name:"Name",p_since:"Signed in",
+  train_number:"Train number",train_type:"Train type",source_code:"From (station code)",
+  source_zone:"From zone",source_is_junction:"From is a junction",destination_code:"To (station code)",
+  destination_zone:"To zone",destination_is_junction:"To is a junction",journey_date:"Journey date",
+  is_festival_season:"Festival season",travel_class:"Class",quota:"Quota",waitlist_type:"Waitlist type",
+  booking_wl_position:"Waitlist at booking",current_wl_position:"Current waitlist",num_passengers:"Passengers",
+  yes:"Yes",no:"No",
+  d_model_res:"Model result",d_model_conf:"Model confidence",d_train:"Train",d_jdate:"Journey date",
+  d_days:"Days left",d_class:"Class and quota",d_wl:"Waitlist",d_moved:"Places moved up",
+  d_pass:"Passengers",d_dist:"Distance",likely:"Likely to confirm",unlikely:"Not likely to confirm",
+  not_sent:"Not sent by API",
+  dist_na:"Not available",dist_note_na:"No location saved for one of these stations",dist_note_same:"Choose two different stations",
+  dist_note_csv:"From your dataset • Est. time is approximate based on train type",dist_note_est:"Estimated from station locations • Est. time is approximate based on train type",
+  err_contact:"Enter a valid email or 10-digit Indian mobile number.",err_exists:"This account already exists. Sign in instead.",
+  err_name:"Enter your name.",err_no_acct:"No account found. Create one first.",err_wrong_pass:"Wrong password. Try again."},
+ hi:{brand:"🚆 तत्काल ओरेकल",predict:"भविष्यवाणी",settings:"सेटिंग्स",signin:"साइन इन",fullname:"पूरा नाम",
+  contact:"ईमेल या मोबाइल नंबर",password:"पासवर्ड",newacct:"नए हैं? खाता बनाएँ",
+  apiaddr:"आपका API पता",apikey:"API कुंजी (यदि आवश्यक हो)",checktitle:"अपना वेटलिस्ट टिकट जाँचें",
+  distance:"दूरी",est_time:"अनुमानित समय",getpred:"भविष्यवाणी प्राप्त करें",
+  lowadvice:"कन्फर्म होने की संभावना 50% से कम है। हम सलाह देते हैं कि आप हवाई जहाज या बस जैसे वैकल्पिक यात्रा साधनों पर विचार करें।",
+  flights:"उड़ानें खोजें",buses:"बसें खोजें",profile:"प्रोफ़ाइल",appearance:"रूप-रंग",
+  light:"लाइट मोड",dark:"डार्क मोड",language:"भाषा",apiconn:"API कनेक्शन",
+  endpoint:"भविष्यवाणी एंडपॉइंट",saveep:"एंडपॉइंट सहेजें",signout:"साइन आउट",createacct:"खाता बनाएँ",
+  history:"खोज इतिहास",clear_hist:"साफ़ करें",
+  loading:"आपके AI/ML API से संपर्क किया जा रहा है...",saved:"एंडपॉइंट सहेजा गया",
+  ph_contact:"you@example.com या 9876543210",ph_key:"Bearer टोकन",
+  p_name:"नाम",p_since:"साइन इन समय",
+  train_number:"ट्रेन नंबर",train_type:"ट्रेन प्रकार",source_code:"कहाँ से (स्टेशन कोड)",
+  source_zone:"प्रस्थान ज़ोन",source_is_junction:"क्या प्रस्थान जंक्शन है",destination_code:"कहाँ तक (स्टेशन कोड)",
+  destination_zone:"गंतव्य ज़ोन",destination_is_junction:"क्या गंतव्य जंक्शन है",journey_date:"यात्रा तिथि",
+  is_festival_season:"त्योहार का मौसम",travel_class:"श्रेणी",quota:"कोटा",waitlist_type:"वेटलिस्ट प्रकार",
+  booking_wl_position:"बुकिंग के समय वेटलिस्ट",current_wl_position:"वर्तमान वेटलिस्ट",num_passengers:"यात्री",
+  yes:"हाँ",no:"नहीं",
+  d_model_res:"मॉडल परिणाम",d_model_conf:"मॉडल विश्वास",d_train:"ट्रेन",d_jdate:"यात्रा तिथि",
+  d_days:"शेष दिन",d_class:"श्रेणी और कोटा",d_wl:"वेटलिस्ट",d_moved:"आगे बढ़े स्थान",
+  d_pass:"यात्री",d_dist:"दूरी",likely:"कन्फर्म होने की संभावना है",unlikely:"कन्फर्म होने की संभावना कम है",
+  not_sent:"API द्वारा नहीं भेजा गया",
+  dist_na:"उपलब्ध नहीं",dist_note_na:"इनमें से किसी स्टेशन का स्थान सहेजा नहीं गया",dist_note_same:"दो अलग स्टेशन चुनें",
+  dist_note_csv:"आपके डेटासेट से",dist_note_est:"स्टेशन स्थानों से अनुमानित दूरी",
+  err_contact:"मान्य ईमेल या 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।",err_exists:"यह खाता पहले से मौजूद है। साइन इन करें।",
+  err_name:"अपना नाम दर्ज करें।",err_no_acct:"कोई खाता नहीं मिला। पहले खाता बनाएँ।",err_wrong_pass:"गलत पासवर्ड। फिर प्रयास करें।"},
+ as:{brand:"🚆 তৎকাল অৰাকল",predict:"পূৰ্বানুমান",settings:"ছেটিংছ",signin:"ছাইন ইন",fullname:"সম্পূৰ্ণ নাম",
+  contact:"ইমেইল বা মোবাইল নম্বৰ",password:"পাছৱৰ্ড",newacct:"নতুন? একাউণ্ট সৃষ্টি কৰক",
+  apiaddr:"আপোনাৰ API ঠিকনা",apikey:"API কী (যদি প্ৰয়োজন)",checktitle:"আপোনাৰ ৱেইটলিষ্ট টিকট পৰীক্ষা কৰক",
+  distance:"দূৰত্ব",est_time:"আনুমানিক সময়",getpred:"পূৰ্বানুমান লাভ কৰক",
+  lowadvice:"নিশ্চিত হোৱাৰ সম্ভাৱনা 50% তকৈ কম। আমি বিমান বা বাছৰ দৰে বিকল্প যাত্ৰাৰ কথা বিবেচনা কৰিবলৈ পৰামৰ্শ দিওঁ।",
+  flights:"উৰণ বিচাৰক",buses:"বাছ বিচাৰক",profile:"প্ৰফাইল",appearance:"ৰূপ",
+  light:"লাইট ম'ড",dark:"ডাৰ্ক ম'ড",language:"ভাষা",apiconn:"API সংযোগ",
+  endpoint:"পূৰ্বানুমান এণ্ডপইণ্ট",saveep:"এণ্ডপইণ্ট ছেভ কৰক",signout:"ছাইন আউট",createacct:"একাউণ্ট সৃষ্টি কৰক",
+  history:"অনুসন্ধান ইতিহাস",clear_hist:"মচি পেলাওক",
+  loading:"আপোনাৰ AI/ML API লৈ সংযোগ কৰা হৈছে...",saved:"এণ্ডপইণ্ট ছেভ হ'ল"},
+ brx:{brand:"🚆 तत्काल ओरेकल",predict:"आनुमान",settings:"सेटिंङ",signin:"साइन इन",fullname:"गासै मुं",
+  contact:"ईमेल एबा मोबाइल नम्बर",password:"पासवर्ड",newacct:"गोदान? एकाउन्ट बानाय",
+  apiaddr:"नोंथांनि API थासारि",apikey:"API कि (नांगौ जायोब्ला)",checktitle:"नोंथांनि वेटलिस्ट टिकट नाय",
+  distance:"जानथाइ",est_time:"आनुमानिक सम",getpred:"आनुमान लाबो",
+  lowadvice:"कन्फर्म जानो हानाय संभावनाया 50% नि निचे। जों बिमान एबा बस बायदि गुबुन यात्रा राहा नायनो साननाय होयो।",
+  flights:"फ्लाइट नागिर",buses:"बस नागिर",profile:"प्रोफाइल",appearance:"रुप",
+  light:"लाइट मोड",dark:"डार्क मोड",language:"राव",apiconn:"API संযোগ",
+  endpoint:"आनुमान एन्डपोइन्ट",saveep:"एन्डपोइन्ट सेभ हो",signout:"साइन आउट",createacct:"एकाउन्ट बानाय",
+  history:"नागिरनाय इतिहास",clear_hist:"हुनगा",
+  loading:"नोंथांनि AI/ML API जों जरा जादों...",saved:"एन्डपोइन्ट सेभ जाबाय"},
+ bn:{brand:"🚆 তৎকাল ওরাকল",predict:"পূর্বাভাস",settings:"সেটিংস",signin:"সাইন ইন",fullname:"পূর্ণ নাম",
+  contact:"ইমেইল বা মোবাইল নম্বর",password:"পাসওয়ার্ড",newacct:"নতুন? অ্যাকাউন্ট তৈরি করুন",
+  apiaddr:"আপনার API ঠিকানা",apikey:"API কী (প্রয়োজনে)",checktitle:"আপনার ওয়েটলিস্ট টিকিট দেখুন",
+  distance:"দূরত্ব",est_time:"আনুমানিক সময়",getpred:"পূর্বাভাস পান",
+  lowadvice:"নিশ্চিত হওয়ার সম্ভাবনা ৫০%-এর নিচে। আমরা বিমান বা বাসের মতো বিকল্প ভ্রমণের মাধ্যম বিবেচনা করার পরামর্শ দিচ্ছি।",
+  flights:"ফ্লাইট খুঁজুন",buses:"বাস খুঁজুন",profile:"প্রোফাইল",appearance:"চেহারা",
+  light:"লাইট মোড",dark:"ডার্ক মোড",language:"ভাষা",apiconn:"API সংযোগ",
+  endpoint:"পূর্বাভাস এন্ডপয়েন্ট",saveep:"এন্ডপয়েন্ট সংরক্ষণ",signout:"সাইন আউট",createacct:"অ্যাকাউন্ট তৈরি",
+  history:"অনুসন্ধান ইতিহাস",clear_hist:"মুছুন",
+  loading:"আপনার AI/ML API-তে যোগাযোগ করা হচ্ছে...",saved:"এন্ডপয়েন্ট সংরক্ষিত হয়েছে"},
+ mr:{brand:"🚆 तत्काल ओरॅकल",predict:"अंदाज",settings:"सेटिंग्ज",signin:"साइन इन",fullname:"पूर्ण नाव",
+  contact:"ईमेल किंवा मोबाइल क्रमांक",password:"पासवर्ड",newacct:"नवीन? खाते तयार करा",
+  apiaddr:"तुमचा API पत्ता",apikey:"API की (आवश्यक असल्यास)",checktitle:"तुमचे वेटलिस्ट तिकीट तपासा",
+  distance:"अंतर",est_time:"अंदाजे वेळ",getpred:"अंदाज मिळवा",
+  lowadvice:"कन्फर्म होण्याची शक्यता 50% पेक्षा कमी आहे. आम्ही विमान किंवा बस यांसारख्या पर्यायी प्रवास साधनांचा विचार करण्याची शिफारस करतो।",
+  flights:"विमाने शोधा",buses:"बस शोधा",profile:"प्रोफाइल",appearance:"स्वरूप",
+  light:"लाइट मोड",dark:"डार्क मोड",language:"भाषा",apiconn:"API जोडणी",
+  endpoint:"अंदाज एंडपॉइंट",saveep:"एंडपॉइंट जतन करा",signout:"साइन आउट",createacct:"खाते तयार करा",
+  history:"शोध इतिहास",clear_hist:"साफ करा",
+  loading:"तुमच्या AI/ML API शी संपर्क साधत आहे...",saved:"एंडपॉइंट जतन केला"},
+ ta:{brand:"🚆 தத்கால் ஓராக்கிள்",predict:"கணிப்பு",settings:"அமைப்புகள்",signin:"உள்நுழை",fullname:"முழு பெயர்",
+  contact:"மின்னஞ்சல் அல்லது மொபைல் எண்",password:"கடவுச்சொல்",newacct:"புதியவரா? கணக்கு உருவாக்கு",
+  apiaddr:"உங்கள் API முகவரி",apikey:"API விசை (தேவைப்பட்டால்)",checktitle:"உங்கள் காத்திருப்பு பட்டியல் டிக்கெட்டை சரிபார்க்கவும்",
+  distance:"தூரம்",est_time:"மதிப்பிடப்பட்ட நேரம்",getpred:"கணிப்பு பெறு",
+  lowadvice:"உறுதியாகும் வாய்ப்பு 50% க்கும் குறைவு. விமானம் அல்லது பேருந்து போன்ற மாற்று பயண வழிகளை பரிசீலிக்க நாங்கள் பரிந்துரைக்கிறோம்.",
+  flights:"விமானங்களை தேடு",buses:"பேருந்துகளை தேடு",profile:"சுயவிவரம்",appearance:"தோற்றம்",
+  light:"லைட் முறை",dark:"டார்க் முறை",language:"மொழி",apiconn:"API இணைப்பு",
+  endpoint:"கணிப்பு எண்ட்பாயிண்ட்",saveep:"எண்ட்பாயிண்ட் சேமி",signout:"வெளியேறு",createacct:"கணக்கு உருவாக்கு",
+  history:"தேடல் வரலாறு",clear_hist:"அழி",
+  loading:"உங்கள் AI/ML API-ஐ தொடர்பு கொள்கிறது...",saved:"எண்ட்பாயிண்ட் சேமிக்கப்பட்டது"}
+};
+const LANG_NAMES={
+  en:"English",hi:"हिन्दी",as:"অসমীয়া",brx:"बड़ो",bn:"বাংলা",mr:"मराठी",ta:"தமிழ்"
+};
+let creating=false;
+function t(k){return (I18N[lang]&&I18N[lang][k])||I18N.en[k]||k}
+function pulseEl(el,cls='bounce-click'){
+  if(!el)return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function applyLang(animate=false){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    if(el.tagName==='OPTION')return;
+    el.textContent=t(el.dataset.i18n);
+  });
+  if($('contact')) $('contact').placeholder=t('ph_contact');
+  if($('key')) $('key').placeholder=t('ph_key');
+  const labelText='Language - '+(LANG_NAMES[lang]||'English');
+  if($('langTopLabel')) $('langTopLabel').textContent=labelText;
+  if($('langSetLabel')) $('langSetLabel').textContent=labelText;
+  if($('langTop')) $('langTop').value=lang;
+  if($('langSet')) $('langSet').value=lang;
+  if(animate){
+    pulseEl($('langTopWrap'),'lang-pop');
+    pulseEl($('langSetWrap'),'lang-pop');
+  }
+  $('authTitle').textContent=creating?t('createacct'):t('signin');
+  $('authBtn').textContent=creating?t('createacct'):t('signin');
+  $('swap').textContent=creating?t('signin'):t('newacct');
+  renderFields();
+  if(typeof lists==='function') lists();
+}
+$('langTop').onchange=e=>{lang=e.target.value;store.set('to_lang',lang);applyLang(true)};
+$('langSet').onchange=e=>{lang=e.target.value;store.set('to_lang',lang);applyLang(true)};
+
+/* ============ FIELDS (Pre-filled sample values) ============ */
+const ALL_STATIONS=['NDLS','GHY','KYQ','DBRG','NJP','HWH','PNBE','DDU','PRYJ','CNB','LKO','JP','ADI','MMCT','CSMT','PUNE','NGP','BPL','R','RNC','BBS','SC','SBC','MAS','TVC'];
+const ALL_ZONES=['NR','ER','CR','WR','SR','SWR','SCR','ECR','NCR','NWR','WCR','NFR','ECoR','NER','SER','SECR','KR'];
+const F=[
+  ['train_number','Train number','text','12423'],
+  ['train_type','Train type',['Rajdhani','Shatabdi','Jan Shatabdi','Duronto','Vande Bharat','Tejas','Humsafar','Garib Rath','Sampark Kranti','Superfast','Mail','Express'],'Rajdhani'],
+  ['source_code','From (station code)',ALL_STATIONS,'NDLS'],
+  ['source_zone','From zone',ALL_ZONES,'NR'],
+  ['source_is_junction','From is a junction',['Yes','No'],'Yes'],
+  ['destination_code','To (station code)',ALL_STATIONS,'GHY'],
+  ['destination_zone','To zone',ALL_ZONES,'NFR'],
+  ['destination_is_junction','To is a junction',['Yes','No'],'Yes'],
+  ['journey_date','Journey date','date','2027-01-16'],
+  ['is_festival_season','Festival season',['No','Yes'],'Yes'],
+  ['travel_class','Class',['1A','2A','3A','3E','SL','CC','EC','2S'],'3A'],
+  ['quota','Quota',['GN','TQ','PT','LD','SS'],'GN'],
+  ['waitlist_type','Waitlist type',['GNWL','RLWL','PQWL','TQWL','RSWL'],'GNWL'],
+  ['booking_wl_position','Waitlist at booking','number','45'],
+  ['current_wl_position','Current waitlist','number','18'],
+  ['num_passengers','Passengers','number','1']
+];
+
+function renderFields(){
+  const box=$('fields'); const keep={};
+  if(box.children.length){
+    for(const [k] of F){const el=$(k); if(el) keep[k]=el.value;}
+    box.replaceChildren();
+  }
+  for(const [k,label,type,val] of F){
+    const l=document.createElement('label');
+    const txt=document.createElement('span');
+    txt.textContent=t(k)||label;
+    l.append(txt);
+    let el;
+    if(Array.isArray(type)){el=document.createElement('select');type.forEach(o=>el.add(new Option(o,o)))}
+    else{el=document.createElement('input');el.type=type;if(type==='number')el.min=k==='num_passengers'?1:0}
+    el.id=k;el.value=keep[k]??val;el.required=true;l.append(el);box.append(l);
+  }
+  if(typeof distance==='function') distance();
+}
+renderFields();
+
+/* ============ SLOW BOUNCE ON SCROLL (never hides content) ============ */
+let io;
+function observePopUps(){
+  if(io) io.disconnect();
+  if(!('IntersectionObserver' in window)) return;
+  io=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        if(entry.target.matches('.grid label')){
+          pulseEl(entry.target,'field-popped');
+        }else{
+          pulseEl(entry.target,'is-popped');
+        }
+      }
+    });
+  },{threshold:0.08});
+  document.querySelectorAll('.pop-reveal').forEach(el=>{if(!el.hidden) io.observe(el)});
+  document.querySelectorAll('.grid label').forEach((el,idx)=>{
+    el.style.animationDelay=((idx%4)*70)+'ms';
+    io.observe(el);
+  });
+}
+
+/* ============ UI & AUTH ============ */
+const ADMIN_CONTACT='admin@tatkaloracle.com';
+function isAdmin(){
+  return !!(user && (user.role==='admin' || String(user.contact||'').toLowerCase()===ADMIN_CONTACT));
+}
+function applyAdminAccess(){
+  const admin=isAdmin();
+  if($('apiHomeCard')) $('apiHomeCard').hidden=!admin;
+  if($('apiSetCard')) $('apiSetCard').hidden=!admin;
+}
+function renderHistory(){
+  const box=$('histList');
+  if(!box) return;
+  const items=(store.get('to_history')||[]).filter(h=>!user||!h.user||h.user===user.contact);
+  if(!items.length){
+    box.innerHTML='<small style="color:var(--mut)">No search history yet.</small>';
+    $('clearHist').hidden=true;
+    return;
+  }
+  $('clearHist').hidden=false;
+  box.replaceChildren(...items.slice(0,20).map(h=>{
+    const row=document.createElement('div');
+    row.className='hist-item';
+    const left=document.createElement('div');
+    const title=document.createElement('b');
+    title.textContent=`${h.train_type} ${h.train_number} (${h.source_code} → ${h.destination_code})`;
+    const meta=document.createElement('small');
+    meta.textContent=`${h.travel_class} · ${h.quota} · ${h.waitlist_type} ${h.current_wl_position} · ${h.time}`;
+    left.append(title,meta);
+    const right=document.createElement('span');
+    right.className='hist-pct';
+    right.style.color=h.pct<50?'#e04848':'#1f9d61';
+    right.textContent=Number(h.pct).toFixed(2)+'%';
+    row.append(left,right);
+    return row;
+  }));
+}
+function show(page){
+  $('apiHome').value=api;
+  ['login','home','settings'].forEach(p=>$(p).hidden=p!==page);
+  $('nav').hidden=false;
+  $('goLogin').hidden=!!user || page==='login';
+  applyAdminAccess();
+  if(page==='login'){
+    const last=store.get('to_last_contact');
+    if(last && $('contact') && !$('contact').value) $('contact').value=last;
+  }
+  if(page==='settings'){
+    $('profileCard').hidden=!user;
+    $('logout').hidden=!user;
+    if(user){
+      $('pName').textContent=t('p_name')+': '+user.name;
+      $('pContact').textContent=user.type+': '+user.contact;
+      $('pSince').textContent=t('p_since')+': '+user.since;
+    }
+    $('api').value=api;$('saved').textContent='';
+    renderHistory();
+  }
+  requestAnimationFrame(observePopUps);
+}
+function theme(th){document.documentElement.dataset.theme=th;store.set('to_theme',th)}
+
+function mode(c){
+  creating=c;$('nameRow').hidden=!c;$('name').required=c;
+  $('authTitle').textContent=c?t('createacct'):t('signin');
+  $('authBtn').textContent=c?t('createacct'):t('signin');
+  $('swap').textContent=c?t('signin'):t('newacct');
+  $('loginErr').textContent='';
+}
+$('swap').onclick=()=>mode(!creating);
+
+async function hash(txt){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+$('login').onsubmit=async e=>{
+  e.preventDefault();
+  let c=$('contact').value.trim().toLowerCase();
+  const email=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(c);
+  const phone=/^(\+91[\s-]?)?[6-9]\d{9}$/.test(c);
+  const fail=m=>{$('loginErr').textContent=m;pulseEl($('login'),'login-shake')};
+  if(!email&&!phone)return fail(t('err_contact'));
+  if(phone)c=c.slice(-10);
+  const accounts=store.get('to_accounts')||{}, a=accounts[c], h=await hash(c+':'+$('pass').value);
+  if(creating){
+    if(a)return fail(t('err_exists'));
+    if(!$('name').value.trim())return fail(t('err_name'));
+    accounts[c]={name:$('name').value.trim(),hash:h,type:email?'Email':'Mobile',since:new Date().toLocaleString()};
+    store.set('to_accounts',accounts);
+  }else{
+    if(!a)return fail(t('err_no_acct'));
+    if(a.hash!==h)return fail(t('err_wrong_pass'));
+  }
+  const {name,type,since}=accounts[c];
+  user={name,type,since,contact:c};store.set('to_user',user);
+  store.set('to_last_contact',c);
+  $('login').reset();mode(false);show('home');
+};
+
+/* ============ STRICT API-ONLY PREDICTION ============ */
+function find(o,re){
+  for(const [k,v] of Object.entries(o||{})){
+    if(v&&typeof v==='object'){const r=find(v,re);if(r)return r}
+    else if(re.test(k))return [k,v];
+  }
+}
+
+$('ticket').onsubmit=async e=>{
+  e.preventDefault();
+  const endpoint=($('apiHome').value||api||'').trim();
+  if(!endpoint){$('apiErr').textContent='Please enter your API endpoint URL first.';return;}
+  api=endpoint;store.set('to_api',api);
+
+  const body={};
+  for(const [k,,type] of F){
+    let v=$(k).value.trim();
+    if(type==='number')v=Number(v);
+    if(/junction|festival/.test(k))v=v==='Yes'?1:0;
+    body[k]=v;
+  }
+  const d=new Date(body.journey_date+'T00:00:00');delete body.journey_date;
+  const today=new Date();today.setHours(0,0,0,0);
+  Object.assign(body,{
+    days_before_journey:Math.round((d-today)/864e5),
+    departure_month:d.getMonth()+1,departure_day:d.getDate(),
+    day_of_week:d.toLocaleDateString('en-US',{weekday:'long'}),
+    is_weekend:[0,6].includes(d.getDay())?1:0
+  });
+
+  $('apiErr').textContent='';$('result').hidden=true;$('loading').hidden=false;$('go').disabled=true;
+  try{
+    const res=await Promise.race([
+      new Promise((_,no)=>setTimeout(()=>no(new Error('Your API did not reply within 15 seconds.')),15000)),
+      fetch(api,{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          ...($('key').value&&{Authorization:'Bearer '+$('key').value})
+        },
+        body:JSON.stringify(body)
+      })
+    ]);
+    const text=await res.text();
+    if(!res.ok)throw new Error('API error '+res.status+': '+text.slice(0,300));
+    const data=JSON.parse(text);
+    const hit=find(data,/prob|possib|percent|chance/i);
+    let pct=hit?parseFloat(hit[1]):NaN;
+    if(!Number.isFinite(pct))throw new Error('No probability found in the API reply: '+text.slice(0,300));
+    if(pct<=1&&!String(hit[1]).includes('%')&&!/pct|percent/i.test(hit[0]))pct*=100;
+    const verdict=find(data,/verdict/i);
+
+    $('rTrain').textContent=t('d_train')+' '+body.train_number+', '+body.source_code+' → '+body.destination_code;
+    const t0=performance.now();
+    (function count(now){
+      const p=Math.max(0,Math.min((now-t0)/1200,1));
+      $('rPct').textContent=(pct*p).toFixed(2)+'%';
+      $('ring').style.setProperty('--p',pct*p);
+      if(p<1)requestAnimationFrame(count);
+    })(t0);
+
+    $('rVerdict').textContent=verdict?verdict[1]:'';
+    if($('rTime')) $('rTime').textContent='Checked on '+new Date().toLocaleString();
+    $('advice').hidden=pct>=50;
+    $('ring').style.setProperty('--c',pct<50?'#e04848':'#1f9d61');
+    $('result').hidden=false;
+    pulseEl($('result'),'is-popped');
+
+    // Save search to local history
+    const hist=store.get('to_history')||[];
+    hist.unshift({
+      user:user?user.contact:null,
+      train_number:body.train_number,
+      train_type:body.train_type,
+      source_code:body.source_code,
+      destination_code:body.destination_code,
+      travel_class:body.travel_class,
+      quota:body.quota,
+      waitlist_type:body.waitlist_type,
+      current_wl_position:body.current_wl_position,
+      pct:Number(pct.toFixed(2)),
+      time:new Date().toLocaleString()
+    });
+    store.set('to_history',hist.slice(0,30));
+    renderHistory();
+
+    const said=re=>{const f=find(data,re);return f?String(f[1]):t('not_sent')};
+    const yes=find(data,/confirmed_prediction/i);
+    $('details').replaceChildren(...[
+      [t('d_model_res'),yes?(Number(yes[1])?t('likely'):t('unlikely')):t('not_sent')],
+      [t('d_model_conf'),said(/^confidence$/i)],
+      [t('d_train'),body.train_type+' '+body.train_number],
+      [t('d_jdate'),body.departure_day+'/'+body.departure_month+', '+body.day_of_week],
+      [t('d_days'),body.days_before_journey],
+      [t('d_class'),body.travel_class+', '+body.quota],
+      [t('d_wl'),body.waitlist_type+' '+body.booking_wl_position+' → '+body.current_wl_position],
+      [t('d_moved'),body.booking_wl_position-body.current_wl_position],
+      [t('d_pass'),body.num_passengers],
+      [t('d_dist'),$('km').textContent]
+    ].map(([k,v],i)=>{
+      const box=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=k;dd.textContent=v;box.style.animationDelay=i*.06+'s';box.append(dt,dd);return box;
+    }));
+    $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){
+    $('apiErr').textContent=err instanceof TypeError
+      ?'Could not reach the server'
+      :err.message;
+  }finally{$('loading').hidden=true;$('go').disabled=false}
+};
+
+$('apiHome').onchange=()=>{if($('apiHome').reportValidity()){api=$('apiHome').value.trim();store.set('to_api',api)}};
+$('goHome').onclick=()=>show('home');
+$('goSet').onclick=()=>show('settings');
+$('goLogin').onclick=()=>show('login');
+$('light').onclick=()=>theme('light');
+$('dark').onclick=()=>theme('dark');
+$('saveApi').onclick=()=>{if($('api').reportValidity()){api=$('api').value.trim();store.set('to_api',api);$('saved').textContent=t('saved')}};
+$('clearHist').onclick=()=>{
+  store.set('to_history',[]);
+  renderHistory();
+};
+if($('swapRoute')) $('swapRoute').onclick=()=>{
+  const a=$('source_code'),b=$('destination_code');
+  if(!a||!b) return;
+  const tmp=a.value;
+  a.value=b.value;
+  b.value=tmp;
+  station('source');
+  station('destination');
+  pulseEl($('swapRoute'),'bounce-click');
+};
+$('logout').onclick=()=>{user=null;store.set('to_user',null);$('result').hidden=true;show('login')};
+
+theme(store.get('to_theme')||'light');
+applyLang();
+show('home');
+</script>
+
+<script>
+/* ============ Station distance + Est. time + optional CSV loader ============ */
+const ST={NDLS:['NR',28.64,77.22,'New Delhi'],GHY:['NFR',26.18,91.75,'Guwahati'],KYQ:['NFR',26.16,91.69,'Kamakhya Junction'],DBRG:['NFR',27.47,94.91,'Dibrugarh'],
+NJP:['NFR',26.68,89.44,'New Jalpaiguri'],HWH:['ER',22.58,88.34,'Howrah Junction'],PNBE:['ECR',25.60,85.14,'Patna Junction'],DDU:['ECR',25.28,83.12,'Pt. DD Upadhyaya Jn'],
+PRYJ:['NCR',25.45,81.83,'Prayagraj Junction'],CNB:['NCR',26.45,80.35,'Kanpur Central'],LKO:['NR',26.83,80.92,'Lucknow Charbagh'],JP:['NWR',26.92,75.79,'Jaipur Junction'],
+ADI:['WR',23.03,72.60,'Ahmedabad Junction'],MMCT:['WR',18.97,72.82,'Mumbai Central'],CSMT:['CR',18.94,72.84,'Chhatrapati Shivaji Maharaj Terminus'],PUNE:['CR',18.53,73.87,'Pune Junction'],
+NGP:['CR',21.15,79.09,'Nagpur Junction'],BPL:['WCR',23.27,77.41,'Bhopal Junction'],R:['SECR',21.26,81.63,'Raipur Junction'],RNC:['SER',23.35,85.33,'Ranchi Junction'],
+BBS:['ECoR',20.27,85.84,'Bhubaneswar'],SC:['SCR',17.43,78.50,'Secunderabad Junction'],SBC:['SWR',12.98,77.57,'KSR Bengaluru City'],MAS:['SR',13.08,80.27,'MGR Chennai Central'],
+TVC:['SR',8.49,76.95,'Thiruvananthapuram Central'],
+KYN:['CR',19.24,73.13,'Kalyan Junction'],LTT:['CR',19.07,72.89,'Lokmanya Tilak Terminus'],DR:['CR',19.02,72.84,'Dadar'],TNA:['CR',19.19,72.97,'Thane'],
+ANVT:['NR',28.65,77.32,'Anand Vihar Terminal'],NZM:['NR',28.59,77.25,'Hazrat Nizamuddin'],SDAH:['ER',22.57,88.37,'Sealdah'],KOAA:['ER',22.60,88.39,'Kolkata'],
+BZA:['SCR',16.52,80.62,'Vijayawada Junction'],HYB:['SCR',17.39,78.47,'Hyderabad Deccan'],TATA:['SER',22.77,86.19,'Tatanagar Junction'],GKP:['NER',26.75,83.38,'Gorakhpur Junction'],
+BSB:['NR',25.33,82.99,'Varanasi Junction'],AGC:['NCR',27.16,78.00,'Agra Cantt'],ASR:['NR',31.63,74.87,'Amritsar Junction'],CDG:['NR',30.70,76.82,'Chandigarh'],
+BRC:['WR',22.31,73.18,'Vadodara Junction'],ST:['WR',21.20,72.84,'Surat'],RJT:['WR',22.31,70.80,'Rajkot Junction'],IND:['WR',22.72,75.87,'Indore Junction'],
+JBP:['WCR',23.17,79.95,'Jabalpur Junction'],ET:['WCR',22.61,77.77,'Itarsi Junction'],GWL:['NCR',26.22,78.18,'Gwalior Junction'],JHS:['NCR',25.44,78.56,'Jhansi Junction'],
+PURI:['ECoR',19.81,85.83,'Puri'],VSKP:['ECoR',17.72,83.29,'Visakhapatnam'],ERS:['SR',9.97,76.29,'Ernakulam Junction'],CBE:['SR',11.00,76.97,'Coimbatore Junction'],
+MDU:['SR',9.92,78.11,'Madurai Junction'],MS:['SR',13.08,80.26,'Chennai Egmore'],MAO:['KR',15.27,73.96,'Madgaon Junction'],YPR:['SWR',13.02,77.55,'Yesvantpur Junction'],
+MYS:['SWR',12.32,76.64,'Mysuru Junction'],BKN:['NWR',28.02,73.32,'Bikaner Junction'],JU:['NWR',26.28,73.02,'Jodhpur Junction'],AII:['NWR',26.46,74.64,'Ajmer Junction'],
+SHC:['ECR',25.88,86.60,'Saharsa Junction'],MFP:['ECR',26.12,85.39,'Muzaffarpur Junction'],DBG:['ECR',26.16,85.90,'Darbhanga Junction'],GAYA:['ECR',24.80,85.00,'Gaya Junction'],
+BGP:['ER',25.24,86.99,'Bhagalpur'],ASN:['ER',23.69,86.98,'Asansol Junction'],DHN:['ECR',23.79,86.43,'Dhanbad Junction'],KIR:['NFR',25.55,87.57,'Katihar Junction'],
+SCL:['NFR',24.82,92.80,'Silchar'],AGTL:['NFR',23.80,91.29,'Agartala'],DMV:['NFR',25.91,93.72,'Dimapur'],
+BVI:['WR',19.23,72.86,'Borivali'],BDTS:['WR',19.06,72.84,'Bandra Terminus'],THANE:['CR',19.19,72.97,'Thane'],
+LDH:['NR',30.91,75.85,'Ludhiana Junction'],JAT:['NR',32.71,74.88,'Jammu Tawi'],DDN:['NR',30.31,78.03,'Dehradun'],
+BSP:['SECR',22.06,82.17,'Bilaspur Junction'],UDZ:['NWR',24.57,73.70,'Udaipur City'],KOTA:['WCR',25.22,75.88,'Kota Junction'],
+MAQ:['SR',12.86,74.84,'Mangaluru Central'],UBL:['SWR',15.35,75.14,'SSS Hubballi Junction'],TPTY:['SCR',13.63,79.42,'Tirupati'],
+DEE:['NR',28.66,77.19,'Delhi Sarai Rohilla'],SHM:['SER',22.55,88.32,'Shalimar'],DGR:['ER',23.49,87.31,'Durgapur'],
+MGS:['ECR',25.28,83.12,'Pt. DD Upadhyaya Jn']};
+const ST_NAME=Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v[3]]));
+const ZONE_NAME={
+  NR:'Northern Railway',ER:'Eastern Railway',CR:'Central Railway',WR:'Western Railway',
+  SR:'Southern Railway',SWR:'South Western Railway',SCR:'South Central Railway',
+  ECR:'East Central Railway',NCR:'North Central Railway',NWR:'North Western Railway',
+  WCR:'West Central Railway',NFR:'Northeast Frontier Railway',ECoR:'East Coast Railway',
+  NER:'North Eastern Railway',SER:'South Eastern Railway',SECR:'South East Central Railway',
+  KR:'Konkan Railway'
+};
+let rows=[];
+function fill(id,list,labelFn){
+  const el=$(id);if(!el)return;
+  const old=el.value,u=[...new Set(list.filter(Boolean))].sort();
+  if(!u.length)return;
+  el.replaceChildren(...u.map(v=>new Option(labelFn?labelFn(v):v,v)));
+  el.value=u.includes(old)?old:u[0];
+}
+function distance(){
+  const a=$('source_code')?.value,b=$('destination_code')?.value;
+  if(!a||!b)return;
+  const hit=rows.find(r=>r.source_code===a&&r.destination_code===b&&+(r.distance_km||r.distance||r.km)>0);
+  let text=t('dist_na'),note=t('dist_note_na'),distKm=0;
+  if(a===b){text='0 km';note=t('dist_note_same');distKm=0}
+  else if(hit){distKm=Math.round(+(hit.distance_km||hit.distance||hit.km));text=distKm+' km';note=t('dist_note_csv')}
+  else if(ST[a]&&ST[b]){
+    const q=Math.PI/180,[,y1,x1]=ST[a],[,y2,x2]=ST[b];
+    const h=Math.sin((y2-y1)*q/2)**2+Math.cos(y1*q)*Math.cos(y2*q)*Math.sin((x2-x1)*q/2)**2;
+    distKm=Math.round(12742*Math.asin(Math.sqrt(h))*1.25);
+    text='About '+distKm+' km';
+    note=t('dist_note_est');
+  }
+  if(distKm>0){
+    const speeds={'Vande Bharat':82,'Tejas':76,'Rajdhani':74,'Shatabdi':75,'Duronto':72,'Jan Shatabdi':64,'Humsafar':62,'Garib Rath':62,'Sampark Kranti':60,'Superfast':58,'Mail':50,'Express':48};
+    const avgSpeed=speeds[$('train_type')?.value]||56;
+    const totalMins=Math.round((distKm/avgSpeed)*60);
+    const hrs=Math.floor(totalMins/60),mins=totalMins%60;
+    text+=` • ${t('est_time')}: ${hrs}h ${mins}m`;
+  }
+  $('km').textContent=text;$('source').textContent=note;
+  pulseEl($('dist'),'pop');
+}
+function station(side){
+  const code=$(side+'_code')?.value;if(!code)return;
+  const r=rows.find(row=>row[side+'_code']===code);
+  const zone=r?r[side+'_zone']:ST[code]?.[0];
+  if(zone&&$(side+'_zone')) $(side+'_zone').value=zone;
+  const j=r?.[side+'_is_junction'];if(j&&$(side+'_is_junction'))$(side+'_is_junction').value=+j?'Yes':'No';
+  distance();
+}
+function lists(){
+  for(const side of ['source','destination']){
+    const nameOf=code=>{
+      const r=rows.find(row=>row[side+'_code']===code);
+      const name=r?(r[side+'_station']||r[side+'_name']):ST_NAME[code];
+      return name?`${code} (${name})`:code;
+    };
+    fill(side+'_code',rows.length?rows.map(r=>r[side+'_code']):Object.keys(ST),nameOf);
+    fill(side+'_zone',rows.length?rows.map(r=>r[side+'_zone']):Object.values(ST).map(v=>v[0]),z=>ZONE_NAME[z]?`${z} (${ZONE_NAME[z]})`:z);
+  }
+  for(const k of ['train_type','travel_class','quota','waitlist_type'])fill(k,rows.map(r=>r[k]));
+  station('source');station('destination');
+}
+lists();
+fetch('train.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
+  const [head,...lines]=txt.trim().split(/\r?\n/).map(l=>l.split(',').map(v=>v.trim().replace(/^"|"$/g,'')));
+  const keys=head.map(h=>h.toLowerCase());
+  if(!keys.includes('source_code'))throw 0;
+  rows=lines.map(l=>Object.fromEntries(keys.map((k,i)=>[k,l[i]])));
+  lists();
+}).catch(()=>{});
+
+// Automatically update station zone, junction, distance, and Est. time whenever route or train type changes
+['change','input'].forEach(evt=>{
+  document.addEventListener(evt,e=>{
+    if(e.target && e.target.id==='source_code') station('source');
+    else if(e.target && e.target.id==='destination_code') station('destination');
+    else if(e.target && e.target.id==='train_type') distance();
+  });
+});
+</script>
+</body>
+</html>
