@@ -357,8 +357,12 @@ const store={
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+const isLocal=['localhost','127.0.0.1',''].includes(location.hostname);
+const defaultApi=isLocal?'http://127.0.0.1:8000/predict':location.origin+'/api/predict';
+let savedApi=store.get('to_api');
+if(!isLocal && savedApi && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(savedApi)) savedApi=null;
 let user=store.get('to_user'),
-    api=store.get('to_api')||'http://127.0.0.1:8000/predict',
+    api=savedApi||defaultApi,
     lang=store.get('to_lang')||'en';
 
 /* ============ i18n ============ */
